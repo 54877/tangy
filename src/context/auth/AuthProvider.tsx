@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { TOKEN_KEY } from "../../api/utils/token";
 import { refreshAccessToken } from "../../api/utils/createApi";
+import { LogoTangy } from "../../components/LogoTangy/LogoTangy";
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [token, setToken] = useState(
@@ -53,7 +54,34 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <AuthContext.Provider value={value}>
-      {isAuthLoading ? null : children}
+      {isAuthLoading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            minHeight: "100vh",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 20,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 20,
+              transform: "scale(2)",
+            }}
+          >
+            <LogoTangy type />
+          </div>
+        </div>
+      ) : (
+        children
+      )}
     </AuthContext.Provider>
   );
 };

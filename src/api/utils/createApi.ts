@@ -28,14 +28,14 @@ export const refreshApi = axios.create({
 
 let refreshPromise: Promise<string> | null = null;
 
-// 全站共用同一個 refresh 請求，避免 StrictMode 或多個 API 同時刷新時
-// 因 refresh token 輪替而讓其中一個請求失敗。
+// 全站共用同一個 refresh 請求
 export const refreshAccessToken = () => {
   refreshPromise ??= refreshApi
     .post("/refresh")
     .then(({ data }) => {
       const accessToken = data.dataSet.accessToken as string;
       sessionStorage.setItem(TOKEN_KEY, accessToken);
+      console.log("Refresh");
       return accessToken;
     })
     .finally(() => {
