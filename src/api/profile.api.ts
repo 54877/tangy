@@ -98,26 +98,24 @@ export const DeviceCloseByUserId = async (userId: string) => {
   });
 };
 
-export const getUploadToken = async (
-  fileName: string,
-  size: number,
-  contentType: string,
-) => {
+export const getUploadToken = async (files: File[]) => {
   return await _getUploadToken.post("/", {
-    fileName,
-    size,
-    contentType,
+    files: files.map(({ name, size, type }) => ({
+      fileName: name,
+      size,
+      contentType: type,
+    })),
   });
 };
 
-export const completeMediaUpload = async (uploadId: string) => {
+export const completeMediaUpload = async (uploadIds: string[]) => {
   return await _completeMediaUpload.post("/", {
-    uploadId,
+    uploadIds,
   });
 };
 
-export const getMediaUploadStatus = async (uploadId: string) => {
-  return await _getMediaUploadStatus.post("/", { uploadId });
+export const getMediaUploadStatus = async (uploadIds: string[]) => {
+  return await _getMediaUploadStatus.post("/", { uploadIds });
 };
 //TODO
 export const createCourse = async (information: CoursePayload) => {

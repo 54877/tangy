@@ -1,4 +1,5 @@
 import { ImageIcon, PlayCircle } from "lucide-react";
+import { Button as MuiButton, FormHelperText } from "@mui/material";
 import {
   Actions,
   Container,
@@ -20,6 +21,7 @@ import { sanitizeCourseContent } from "../../utils/sanitizeHtml";
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Flex } from "../../components/Input/Input.styled";
+import { DescriptionTitle } from "../../components/dateTime/dateTime.style";
 import { useLoading } from "../../context/loading/useLoading";
 import {
   completeMediaUpload,
@@ -59,7 +61,7 @@ const initialCourse: CoursePayload = {
   categoryKey: "",
   tagsKey: [],
   image: null,
-  video: null,
+  videos: [],
   videoId: "",
 };
 
@@ -76,8 +78,51 @@ export function CreateCourse() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const isLoading = useLoadingState(3);
   const { openDialog } = useDialog();
+  const [additionalVideos, setAdditionalVideos] = useState<File[]>([]);
 
-  const waitForMediaUploadReady = async (uploadId: string) => {
+  //組合VIDEOS
+  const handleAdditionalVideosChange = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (selectedFiles.length === 0) return;
+
+    const introVideo = information.videos[0];
+    if (!introVideo) return;
+
+    const remainingSlots = Math.max(0, 10 - information.videos.length);
+    const nextFiles = selectedFiles.slice(0, remainingSlots);
+    const nextAdditionalVideos = [...additionalVideos, ...nextFiles];
+    setAdditionalVideos(nextAdditionalVideos);
+    setInformation((current) => ({
+      ...current,
+      videos: [current.videos[0], ...nextAdditionalVideos],
+    }));
+    if (nextFiles.length < selectedFiles.length) {
+      setErr((current) => ({
+        ...current,
+        videos: "課程影片總數最多為10個（包含課程介紹影片）",
+      }));
+    } else {
+      setErr((current) => ({ ...current, videos: undefined }));
+    }
+  };
+
+  //移除指定VIDEO
+  const removeAdditionalVideo = (index: number) => {
+    const nextAdditionalVideos = additionalVideos.filter(
+      (_, fileIndex) => fileIndex !== index,
+    );
+    setAdditionalVideos(nextAdditionalVideos);
+    setInformation((current) => ({
+      ...current,
+      videos: [current.videos[0], ...nextAdditionalVideos],
+    }));
+  };
+
+  //等待影片驗證完成
+  const waitForMediaUploadReady = async (uploadIds: string[]) => {
     const pollIntervalMs = 2000;
     const timeoutMs = 10 * 60 * 1000;
     const deadline = Date.now() + timeoutMs;
@@ -87,13 +132,20 @@ export function CreateCourse() {
         throw new Error("影片驗證逾時，請稍後重新查詢或重新上傳");
       }
 
-      const res = await getMediaUploadStatus(uploadId);
-      const currentStatus = res.data.dataSet.status;
+      const res = await getMediaUploadStatus(uploadIds);
+      const uploads = res.data.dataSet.uploads as {
+        uploadId: string;
+        status: string;
+      }[];
+      const currentStatuses = uploadIds.map(
+        (uploadId) =>
+          uploads.find((upload) => upload.uploadId === uploadId)?.status,
+      );
 
-      if (currentStatus === "READY") return;
-      if (currentStatus === "FAILED") {
-        throw new Error("影片驗證失敗，請重新上傳");
+      if (currentStatuses.includes("FAILED")) {
+        throw new Error("至少一支影片驗證失敗，請重新上傳");
       }
+      if (currentStatuses.every((status) => status === "READY")) return;
 
       await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
       return poll();
@@ -115,28 +167,29 @@ export function CreateCourse() {
       fields: [
         "title",
         "teacher",
-        // "content",
-        // "price",
-        // "originalPrice",
-        // "categoryKey",
+        "content",
+        "price",
+        "originalPrice",
+        "categoryKey",
         "image",
-        "video",
+        "videos",
       ],
       setErr,
       fn: () => getUploadTokenApi(payload),
     });
   };
 
-  //影片API
+  //影片API  todo 要可以一次上傳多隻
   const getUploadTokenApi = async (payload: CoursePayload) => {
-    const { video } = payload;
+    const video = payload.videos[0];
     if (!video) return;
     setUploadProgress(0);
     loading(3).start();
 
     try {
-      const res = await getUploadToken(video.name, video.size, video.type);
-      const data = res.data.dataSet;
+      const res = await getUploadToken([video]);
+      const data = res.data.dataSet.uploads[0];
+      if (!data) throw new Error("取得影片上傳授權失敗");
       const method = data.method;
       if (method !== "tus" && method !== "standard") {
         throw new Error(`不支援的影片上傳方式：${data.method}`);
@@ -150,24 +203,22 @@ export function CreateCourse() {
         await uploadStandardVideo(video, data);
       }
 
-      const videoState = await completeMediaUpload(data.uploadId);
-      const videoData = videoState.data.dataSet;
-      if (videoData.status === "FAILED") {
-        throw new Error("影片驗證失敗，請重新上傳");
-      }
-      if (videoData.status !== "READY") {
-        await waitForMediaUploadReady(videoData.uploadId);
+      const videoState = await completeMediaUpload([data.uploadId]);
+      const videoResult = videoState.data.dataSet.uploads[0];
+      if (!videoResult) throw new Error("無法確認影片上傳狀態");
+      if (videoResult.status !== "READY") {
+        await waitForMediaUploadReady([videoResult.uploadId]);
       }
 
       const info = {
         ...payload,
-        videoId: videoData.uploadId,
+        videoId: videoResult.uploadId,
       };
       setInformation(info);
       await createCourseApi(info);
     } catch (err) {
       if (err instanceof Error) {
-        setErr({ video: err.message });
+        setErr({ videos: err.message });
       } else {
         DialogApiError(err, openDialog, 1, setErr);
       }
@@ -184,6 +235,7 @@ export function CreateCourse() {
       await createCourse(info);
       invalidateMyCourseList();
       setInformation(initialCourse);
+      setAdditionalVideos([]);
     } catch (err) {
       console.log("123");
       DialogApiError(err, openDialog, 1, setErr);
@@ -301,7 +353,7 @@ export function CreateCourse() {
         <Section>
           <SectionHead>
             <h2>課程素材</h2>
-            <p>請選擇課程封面圖片與課程影片。</p>
+            <p>請選擇課程封面圖片、課程介紹影片與課程影片檔案。</p>
           </SectionHead>
 
           <Flex
@@ -326,20 +378,88 @@ export function CreateCourse() {
                 allowedExtensions={["jpg", "jpeg", "png"]}
                 preview="image"
               />
+              <Flex $direction="column" $gap="sm" style={{ marginTop: 20 }}>
+                <Flex
+                  $direction="row"
+                  $justify="space-between"
+                  $align="center"
+                  style={{ minHeight: 40 }}
+                >
+                  <DescriptionTitle>課程影片</DescriptionTitle>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm"
+                    multiple
+                    hidden
+                    id="additional-course-videos"
+                    onChange={handleAdditionalVideosChange}
+                  />
+                  <MuiButton
+                    type="button"
+                    variant="outlined"
+                    disabled={
+                      !information.videos[0] || information.videos.length >= 10
+                    }
+                    size="small"
+                    onClick={() =>
+                      document
+                        .getElementById("additional-course-videos")
+                        ?.click()
+                    }
+                  >
+                    選擇檔案
+                  </MuiButton>
+                </Flex>
+                {err.videos && (
+                  <FormHelperText error>{err.videos}</FormHelperText>
+                )}
+                {additionalVideos.map((file, index) => (
+                  <Flex
+                    key={`${file.name}-${file.size}-${index}`}
+                    $justify="space-between"
+                    $align="center"
+                  >
+                    <SpanType $size="sm" $shade={900}>
+                      {index + 1}) {file.name}
+                    </SpanType>
+                    <MuiButton
+                      type="button"
+                      size="small"
+                      onClick={() => removeAdditionalVideo(index)}
+                    >
+                      移除
+                    </MuiButton>
+                  </Flex>
+                ))}
+              </Flex>
             </Flex>
 
             <Flex $direction="column" style={{ flex: "1 1 0", minWidth: 0 }}>
               <FromFileInput
                 required
-                err={err}
+                err={undefined}
                 title={
                   <>
-                    <PlayCircle size={16} /> 課程影片
+                    <PlayCircle size={16} /> 課程介紹影片
                   </>
                 }
                 fieldKey="video"
-                information={information}
-                onChange={handleOnChange}
+                information={{ video: information.videos[0] ?? null }}
+                onChange={(file) => {
+                  if (file) {
+                    setInformation((current) => ({
+                      ...current,
+                      videos: [file, ...current.videos.slice(1)],
+                    }));
+                    return;
+                  }
+
+                  setAdditionalVideos((current) => current.slice(1));
+                  setInformation((current) => ({
+                    ...current,
+                    videos: current.videos.slice(1),
+                  }));
+                }}
                 accept="video/mp4,video/webm"
                 allowedTypes={["video/mp4", "video/webm"]}
                 allowedExtensions={["mp4", "webm"]}

@@ -152,10 +152,10 @@ export function getCommonValidators<T>(
         return "";
       },
     ],
-    video: () => [
+    videos: () => [
       (v) => {
-        if (!(v instanceof File)) {
-          return "請選擇課程影片";
+        if (!Array.isArray(v) || !(v[0] instanceof File)) {
+          return "請選擇課程介紹影片";
         }
 
         return "";

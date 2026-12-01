@@ -26,7 +26,6 @@ export const uploadTusVideo = (
     const upload = new tus.Upload(file, {
       endpoint: info.endpoint,
       chunkSize: info.chunkSize,
-      // Initial attempt plus at most three retries, with increasing delays.
       retryDelays: UPLOAD_RETRY_DELAYS,
       headers: {
         [info.signatureHeader ?? "x-signature"]: info.token,
@@ -74,9 +73,7 @@ export const uploadStandardVideo = async (
   info: UploadTokenResponse,
 ) => {
   type UploadResult = Awaited<
-    ReturnType<
-      ReturnType<typeof supabase.storage.from>["uploadToSignedUrl"]
-    >
+    ReturnType<ReturnType<typeof supabase.storage.from>["uploadToSignedUrl"]>
   >["data"];
 
   const upload = async (attempt: number): Promise<UploadResult> => {

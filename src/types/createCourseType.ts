@@ -10,7 +10,7 @@ export type CoursePayload = {
   categoryKey: string;
   tagsKey: string[];
   image: File | null;
-  video: File | null;
+  videos: File[];
   videoId: string;
 };
 
