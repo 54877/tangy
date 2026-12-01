@@ -24,6 +24,9 @@ const _reReviewCourse = createTokenApi("reReviewCourse");
 const _myFavoriteCourse = createTokenApi("myFavoriteCourse");
 const _favoriteCourse = createTokenApi("favoriteCourse");
 const _deleteFavoriteCourse = createTokenApi("deleteFavoriteCourse");
+const _completeMediaUpload = createTokenApi("completeMediaUpload");
+const _getMediaUploadStatus = createTokenApi("getMediaUploadStatus");
+
 export const myFavoriteCourse = async () => {
   return await _myFavoriteCourse.get("/");
 };
@@ -107,7 +110,18 @@ export const getUploadToken = async (
   });
 };
 
+export const completeMediaUpload = async (uploadId: string) => {
+  return await _completeMediaUpload.post("/", {
+    uploadId,
+  });
+};
+
+export const getMediaUploadStatus = async (uploadId: string) => {
+  return await _getMediaUploadStatus.post("/", { uploadId });
+};
+//TODO
 export const createCourse = async (information: CoursePayload) => {
+  console.log("info", information);
   const formData = new FormData();
   formData.append("title", information.title);
   formData.append("teacher", information.teacher);
@@ -116,8 +130,7 @@ export const createCourse = async (information: CoursePayload) => {
   formData.append("content", information.content);
   formData.append("duration", information.duration);
   formData.append("categoryKey", information.categoryKey);
-  formData.append("videoKey", information.videoKey);
-  formData.append("videoTicket", information.videoTicket);
+  formData.append("videoId", information.videoId);
   formData.append("tagsKey", JSON.stringify(information.tagsKey));
 
   // File
@@ -126,7 +139,7 @@ export const createCourse = async (information: CoursePayload) => {
   }
   return await _createCourse.post("/", formData);
 };
-
+//TODO
 export const reReviewCourse = async (
   information: CoursePayload & { id: string },
 ) => {
@@ -140,11 +153,7 @@ export const reReviewCourse = async (
   formData.append("categoryKey", information.categoryKey);
   formData.append("tagsKey", JSON.stringify(information.tagsKey));
   if (information.image) formData.append("image", information.image);
-  if (information.videoKey && information.duration && information.videoTicket) {
-    formData.append("videoKey", information.videoKey);
-    formData.append("duration", information.duration);
-    formData.append("videoTicket", information.videoTicket);
-  }
+
   return await _reReviewCourse.put("/", formData);
 };
 

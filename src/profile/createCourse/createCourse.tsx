@@ -21,7 +21,12 @@ import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Flex } from "../../components/Input/Input.styled";
 import { useLoading } from "../../context/loading/useLoading";
-import { createCourse, getUploadToken } from "../../api/profile.api";
+import {
+  completeMediaUpload,
+  createCourse,
+  getMediaUploadStatus,
+  getUploadToken,
+} from "../../api/profile.api";
 import { DialogApiError } from "../../utils/apiError";
 import type { FormError } from "../../types/errorType";
 import { LoadingUi } from "../../components/loading/loading";
@@ -34,10 +39,7 @@ import type {
   TagsListType,
 } from "../../types/backStageType";
 import { useDialog } from "../../context/dialog/useDialog";
-import {
-  uploadStandardVideo,
-  uploadTusVideo,
-} from "../../utils/uploadTusVideo";
+import { uploadStandardVideo } from "../../utils/uploadTusVideo";
 
 type CourseFormOptionsContext = {
   courseTags: TagsListType[];
@@ -58,8 +60,7 @@ const initialCourse: CoursePayload = {
   tagsKey: [],
   image: null,
   video: null,
-  videoKey: "",
-  videoTicket: "",
+  videoId: "",
 };
 
 export function CreateCourse() {
@@ -76,6 +77,31 @@ export function CreateCourse() {
   const isLoading = useLoadingState(3);
   const { openDialog } = useDialog();
 
+  const waitForMediaUploadReady = async (uploadId: string) => {
+    const pollIntervalMs = 2000;
+    const timeoutMs = 10 * 60 * 1000;
+    const deadline = Date.now() + timeoutMs;
+
+    const poll = async (): Promise<void> => {
+      if (Date.now() >= deadline) {
+        throw new Error("影片驗證逾時，請稍後重新查詢或重新上傳");
+      }
+
+      const res = await getMediaUploadStatus(uploadId);
+      const currentStatus = res.data.dataSet.status;
+
+      if (currentStatus === "READY") return;
+      if (currentStatus === "FAILED") {
+        throw new Error("影片驗證失敗，請重新上傳");
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+      return poll();
+    };
+
+    return poll();
+  };
+
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -87,14 +113,13 @@ export function CreateCourse() {
     formValidate<CoursePayload>({
       information,
       fields: [
-        // "title",
-        // "teacher",
+        "title",
+        "teacher",
         // "content",
         // "price",
         // "originalPrice",
         // "categoryKey",
-        // "tagsKey",
-        // "image",
+        "image",
         "video",
       ],
       setErr,
@@ -124,14 +149,28 @@ export function CreateCourse() {
       if (method == "standard") {
         await uploadStandardVideo(video, data);
       }
-      // const info = {
-      //   ...payload,
-      //   videoKey: data.path,
-      //   videoTicket: data.uploadId,
-      // };
-      //await createCourseApi(info);
+
+      const videoState = await completeMediaUpload(data.uploadId);
+      const videoData = videoState.data.dataSet;
+      if (videoData.status === "FAILED") {
+        throw new Error("影片驗證失敗，請重新上傳");
+      }
+      if (videoData.status !== "READY") {
+        await waitForMediaUploadReady(videoData.uploadId);
+      }
+
+      const info = {
+        ...payload,
+        videoId: videoData.uploadId,
+      };
+      setInformation(info);
+      await createCourseApi(info);
     } catch (err) {
-      DialogApiError(err, openDialog, 1);
+      if (err instanceof Error) {
+        setErr({ video: err.message });
+      } else {
+        DialogApiError(err, openDialog, 1, setErr);
+      }
     } finally {
       setUploadProgress(null);
       await loading(3).stop();
@@ -141,12 +180,13 @@ export function CreateCourse() {
   //創建課程API
   const createCourseApi = async (info: CoursePayload) => {
     try {
+      console.log("開始");
       await createCourse(info);
       invalidateMyCourseList();
       setInformation(initialCourse);
     } catch (err) {
-      await loading(3).stop();
-      DialogApiError(err, openDialog, 1);
+      console.log("123");
+      DialogApiError(err, openDialog, 1, setErr);
     }
   };
 
@@ -320,7 +360,10 @@ export function CreateCourse() {
         </Section>
 
         <Actions>
-          <Button text={isLoading ? <LoadingUi type="button" /> : "儲存課程"} />
+          <Button
+            disabled={isLoading}
+            text={isLoading ? <LoadingUi type="button" /> : "儲存課程"}
+          />
         </Actions>
       </Form>
     </Container>

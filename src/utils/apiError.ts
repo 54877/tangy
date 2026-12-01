@@ -20,6 +20,7 @@ export function DialogApiError<T>(
   const { data } = handleAxiosError(err);
   const errors = data?.errors ?? {};
   console.log(data);
+  console.log(errors);
   if (errors.message) {
     openDialog(
       {
@@ -32,6 +33,7 @@ export function DialogApiError<T>(
     return;
   }
   if (setErr) {
+    console.log(errors);
     setErr(errors);
   }
 }
