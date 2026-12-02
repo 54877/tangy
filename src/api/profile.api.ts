@@ -128,7 +128,7 @@ export const createCourse = async (information: CoursePayload) => {
   formData.append("content", information.content);
   formData.append("duration", information.duration);
   formData.append("categoryKey", information.categoryKey);
-  formData.append("videoId", information.videoId);
+  formData.append("videoIds", JSON.stringify(information.videoIds));
   formData.append("tagsKey", JSON.stringify(information.tagsKey));
 
   // File

@@ -69,28 +69,41 @@ export const uploadTusVideo = (
 
 //upload standard
 export const uploadStandardVideo = async (
-  file: File,
-  info: UploadTokenResponse,
+  files: File[],
+  infos: UploadTokenResponse[],
 ) => {
+  if (files.length !== infos.length) {
+    throw new Error("影片檔案與上傳授權數量不一致");
+  }
+
   type UploadResult = Awaited<
     ReturnType<ReturnType<typeof supabase.storage.from>["uploadToSignedUrl"]>
   >["data"];
 
-  const upload = async (attempt: number): Promise<UploadResult> => {
-    const { data, error } = await supabase.storage
-      .from(info.bucket)
-      .uploadToSignedUrl(info.path, info.token, file, {
-        contentType: file.type,
-        cacheControl: "3600",
-      });
+  const uploadOne = async (
+    file: File,
+    info: UploadTokenResponse,
+  ): Promise<UploadResult> => {
+    const upload = async (attempt: number): Promise<UploadResult> => {
+      const { data, error } = await supabase.storage
+        .from(info.bucket)
+        .uploadToSignedUrl(info.path, info.token, file, {
+          contentType: file.type,
+          cacheControl: "3600",
+        });
 
-    if (!error) return data;
-    if (attempt >= MAX_UPLOAD_RETRIES) throw error;
+      if (!error) return data;
+      if (attempt >= MAX_UPLOAD_RETRIES) throw error;
 
-    const delay = UPLOAD_RETRY_DELAYS[attempt];
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    return upload(attempt + 1);
+      const delay = UPLOAD_RETRY_DELAYS[attempt];
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      return upload(attempt + 1);
+    };
+
+    return upload(0);
   };
 
-  return upload(0);
+  return Promise.all(
+    files.map((file, index) => uploadOne(file, infos[index])),
+  );
 };

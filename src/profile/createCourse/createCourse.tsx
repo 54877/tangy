@@ -8,7 +8,6 @@ import {
   Intro,
   Section,
   SectionHead,
-  UploadProgress,
 } from "./createCourse.styled";
 import { useInformation } from "../../utils/information";
 import { Heading, SpanType } from "../../styles/components/span";
@@ -62,7 +61,7 @@ const initialCourse: CoursePayload = {
   tagsKey: [],
   image: null,
   videos: [],
-  videoId: "",
+  videoIds: "",
 };
 
 export function CreateCourse() {
@@ -75,7 +74,6 @@ export function CreateCourse() {
     useInformation<CoursePayload>(initialCourse);
   const { loading } = useLoading();
   const [err, setErr] = useState<FormError<CoursePayload>>({});
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const isLoading = useLoadingState(3);
   const { openDialog } = useDialog();
   const [additionalVideos, setAdditionalVideos] = useState<File[]>([]);
@@ -179,40 +177,64 @@ export function CreateCourse() {
     });
   };
 
-  //影片API  todo 要可以一次上傳多隻
+  //影片API
   const getUploadTokenApi = async (payload: CoursePayload) => {
-    const video = payload.videos[0];
-    if (!video) return;
-    setUploadProgress(0);
+    const videos = payload.videos;
+    if (videos.length === 0) return;
     loading(3).start();
 
     try {
-      const res = await getUploadToken([video]);
-      const data = res.data.dataSet.uploads[0];
-      if (!data) throw new Error("取得影片上傳授權失敗");
-      const method = data.method;
-      if (method !== "tus" && method !== "standard") {
-        throw new Error(`不支援的影片上傳方式：${data.method}`);
-      }
-      if (method == "tus") {
-        throw new Error(`TUS 上船有異常暫不使用}`);
-        //await uploadTusVideo(video, data, setUploadProgress);
+      const res = await getUploadToken(videos);
+      const uploadTokens = res.data.dataSet.uploads;
+      if (uploadTokens.length !== videos.length) {
+        throw new Error("取得的影片上傳授權數量不正確");
       }
 
-      if (method == "standard") {
-        await uploadStandardVideo(video, data);
+      //上傳檔案
+      const standardVideos: File[] = [];
+      const standardUploadTokens: typeof uploadTokens = [];
+      for (const [index, uploadToken] of uploadTokens.entries()) {
+        if (uploadToken.method === "standard") {
+          standardVideos.push(videos[index]);
+          standardUploadTokens.push(uploadToken);
+        } else {
+          throw new Error(`不支援的影片上傳方式：${uploadToken.method}`);
+        }
+      }
+      if (standardUploadTokens.length > 0) {
+        await uploadStandardVideo(standardVideos, standardUploadTokens);
       }
 
-      const videoState = await completeMediaUpload([data.uploadId]);
-      const videoResult = videoState.data.dataSet.uploads[0];
-      if (!videoResult) throw new Error("無法確認影片上傳狀態");
-      if (videoResult.status !== "READY") {
-        await waitForMediaUploadReady([videoResult.uploadId]);
+      const uploadIds = uploadTokens.map(
+        ({ uploadId }: { uploadId: string }) => uploadId,
+      );
+      //通知後端上傳完畢將驗證流程丟入worker
+      const videoState = await completeMediaUpload(uploadIds);
+      const videoResults = videoState.data.dataSet.uploads;
+      console.log("videoResults", videoResults);
+      if (videoResults.length !== uploadIds.length) {
+        throw new Error("影片上傳完成回應數量不正確");
+      }
+
+      if (
+        videoResults.some(
+          ({ status }: { status: string }) => status === "FAILED",
+        )
+      ) {
+        throw new Error("至少一支影片驗證失敗，請重新上傳");
+      }
+
+      if (
+        videoResults.some(
+          ({ status }: { status: string }) => status !== "READY",
+        )
+      ) {
+        await waitForMediaUploadReady(uploadIds);
       }
 
       const info = {
         ...payload,
-        videoId: videoResult.uploadId,
+        videoIds: uploadIds,
       };
       setInformation(info);
       await createCourseApi(info);
@@ -223,7 +245,6 @@ export function CreateCourse() {
         DialogApiError(err, openDialog, 1, setErr);
       }
     } finally {
-      setUploadProgress(null);
       await loading(3).stop();
     }
   };
@@ -465,16 +486,6 @@ export function CreateCourse() {
                 allowedExtensions={["mp4", "webm"]}
                 preview="video"
               />
-              {uploadProgress !== null && (
-                <UploadProgress>
-                  <span>影片上傳中：{uploadProgress}%</span>
-                  <progress
-                    aria-label="影片上傳進度"
-                    value={uploadProgress}
-                    max={100}
-                  />
-                </UploadProgress>
-              )}
             </Flex>
           </Flex>
         </Section>

@@ -11,7 +11,7 @@ export type CoursePayload = {
   tagsKey: string[];
   image: File | null;
   videos: File[];
-  videoId: string;
+  videoIds: string;
 };
 
 export type CourseVideoResponse = {
