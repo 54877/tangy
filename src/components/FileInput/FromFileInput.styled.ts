@@ -6,7 +6,7 @@ export const Preview = styled.div`
   box-sizing: border-box;
   overflow: hidden;
   margin-top: 20px;
-  height: 220px;
+  aspect-ratio: 16 / 9;
   border-radius: 10px;
   background: ${({ theme }) => theme.colors.gray[100]};
 

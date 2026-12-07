@@ -131,18 +131,24 @@ export function CreateCourse() {
       }
 
       const res = await getMediaUploadStatus(uploadIds);
+
       const uploads = res.data.dataSet.uploads as {
         uploadId: string;
         status: string;
+        errorMessage?: string | null;
       }[];
+
+      const failedUpload = uploads.find((upload) => upload.status === "FAILED");
+      if (failedUpload) {
+        throw new Error(
+          failedUpload.errorMessage || "影片驗證失敗，請重新上傳",
+        );
+      }
       const currentStatuses = uploadIds.map(
         (uploadId) =>
           uploads.find((upload) => upload.uploadId === uploadId)?.status,
       );
 
-      if (currentStatuses.includes("FAILED")) {
-        throw new Error("至少一支影片驗證失敗，請重新上傳");
-      }
       if (currentStatuses.every((status) => status === "READY")) return;
 
       await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
@@ -164,13 +170,13 @@ export function CreateCourse() {
       information,
       fields: [
         "title",
-        "teacher",
-        "content",
-        "price",
-        "originalPrice",
-        "categoryKey",
-        "image",
-        "videos",
+        // "teacher",
+        // "content",
+        // "price",
+        // "originalPrice",
+        // "categoryKey",
+        //"image",
+        // "videos",
       ],
       setErr,
       fn: () => getUploadTokenApi(payload),
@@ -180,7 +186,6 @@ export function CreateCourse() {
   //影片API
   const getUploadTokenApi = async (payload: CoursePayload) => {
     const videos = payload.videos;
-    if (videos.length === 0) return;
     loading(3).start();
 
     try {
@@ -210,8 +215,8 @@ export function CreateCourse() {
       );
       //通知後端上傳完畢將驗證流程丟入worker
       const videoState = await completeMediaUpload(uploadIds);
-      const videoResults = videoState.data.dataSet.uploads;
-      console.log("videoResults", videoResults);
+      const data = videoState.data.dataSet;
+      const videoResults = data.uploads;
       if (videoResults.length !== uploadIds.length) {
         throw new Error("影片上傳完成回應數量不正確");
       }
@@ -221,7 +226,7 @@ export function CreateCourse() {
           ({ status }: { status: string }) => status === "FAILED",
         )
       ) {
-        throw new Error("至少一支影片驗證失敗，請重新上傳");
+        throw new Error(data.errorMessage || "影片驗證失敗，請重新上傳");
       }
 
       if (
@@ -240,7 +245,7 @@ export function CreateCourse() {
       await createCourseApi(info);
     } catch (err) {
       if (err instanceof Error) {
-        setErr({ videos: err.message });
+        setErr((current) => ({ ...current, videos: err.message }));
       } else {
         DialogApiError(err, openDialog, 1, setErr);
       }
@@ -431,9 +436,6 @@ export function CreateCourse() {
                     選擇檔案
                   </MuiButton>
                 </Flex>
-                {err.videos && (
-                  <FormHelperText error>{err.videos}</FormHelperText>
-                )}
                 {additionalVideos.map((file, index) => (
                   <Flex
                     key={`${file.name}-${file.size}-${index}`}
@@ -441,7 +443,7 @@ export function CreateCourse() {
                     $align="center"
                   >
                     <SpanType $size="sm" $shade={900}>
-                      {index + 1}) {file.name}
+                      {index + 2}) {file.name}
                     </SpanType>
                     <MuiButton
                       type="button"
@@ -452,9 +454,12 @@ export function CreateCourse() {
                     </MuiButton>
                   </Flex>
                 ))}
+                {err.videos && (
+                  <FormHelperText error>{err.videos}</FormHelperText>
+                )}
               </Flex>
             </Flex>
-
+            {/* TODO */}
             <Flex $direction="column" style={{ flex: "1 1 0", minWidth: 0 }}>
               <FromFileInput
                 required

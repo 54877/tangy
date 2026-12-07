@@ -68,7 +68,7 @@ export function FromInput<T>({
     <Flex
       $direction={direction}
       $gap={"sm"}
-      $justify={"center"}
+      $justify={direction === "column" ? "flex-start" : "center"}
       $align={direction === "row" ? "center" : "flex-start"}
     >
       <Flex

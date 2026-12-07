@@ -100,7 +100,7 @@ export const DeviceCloseByUserId = async (userId: string) => {
 
 export const getUploadToken = async (files: File[]) => {
   return await _getUploadToken.post("/", {
-    files: files.map(({ name, size, type }) => ({
+    videos: files.map(({ name, size, type }) => ({
       fileName: name,
       size,
       contentType: type,
