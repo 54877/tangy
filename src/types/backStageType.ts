@@ -78,7 +78,7 @@ export type AdminCourseType = {
   userName: string;
   email: string;
   imageFileName: string;
-  videoUrl: string;
+  videos?: { title: string; videoUrl: string | null; duration: string | null }[];
 };
 
 export interface BackStageContext {

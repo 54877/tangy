@@ -32,6 +32,8 @@ import {
   Tag,
   Tags,
   CoverFallback,
+  VideoTitleButton,
+  VideoDuration,
 } from "./courseDetailDialog.styled";
 import { Metric } from "./Metric";
 import { formatDuration } from "../../utils/Duration";
@@ -42,6 +44,7 @@ export function CourseDetailDialog() {
   const { activeDialog, activeLayer } = useActiveDialog("CourseDetailDialog");
   const courseId = activeDialog.courseId;
   const [courseDetail, setCourseDetail] = useState<AdminCourseType>();
+  const [activeVideoIndex, setActiveVideoIndex] = useState(0);
   const isCourseLoading = useLoadingState(6);
   const close = () => closeDialog(activeLayer);
 
@@ -52,6 +55,7 @@ export function CourseDetailDialog() {
       if (!courseId) {
         return;
       }
+      setActiveVideoIndex(0);
       loading(6).start();
       try {
         const res = await getCourseById(courseId);
@@ -118,6 +122,8 @@ export function CourseDetailDialog() {
       />
     );
   }
+
+  const videos = courseDetail.videos ?? [];
 
   const dialogTitle = (
     <DialogTitle
@@ -218,20 +224,53 @@ export function CourseDetailDialog() {
         $justify="flex-start"
         $gap="lg"
       >
-        {courseDetail.videoUrl && (
+        {videos.length > 0 && (
           <>
             <Flex $direction="column" $align="flex-start" $gap="sm">
               <SpanType $type="label" $size="sm" $shade={800}>
                 課程影片
               </SpanType>
-              <CourseVideo
-                src={courseDetail.videoUrl}
-                controls
-                playsInline
-                preload="metadata"
+              <Flex
+                as="ul"
+                $direction="column"
+                $align="stretch"
+                $gap="xs"
+                style={{
+                  width: "100%",
+                  margin: 0,
+                  padding: 0,
+                  listStyle: "none",
+                }}
               >
-                您的瀏覽器不支援影片播放。
-              </CourseVideo>
+                {videos.map((video, index) => (
+                  <li key={`${video.videoUrl}-${index}`}>
+                    <VideoTitleButton
+                      type="button"
+                      $active={index === activeVideoIndex}
+                      aria-pressed={index === activeVideoIndex}
+                      onClick={() => setActiveVideoIndex(index)}
+                    >
+                      <span>
+                        {index + 1}. {video.title || `影片 ${index + 1}`}
+                      </span>
+                      <VideoDuration>
+                        時間：{formatDuration(video.duration ?? "")}
+                      </VideoDuration>
+                    </VideoTitleButton>
+                    {index === activeVideoIndex && video.videoUrl && (
+                      <CourseVideo
+                        key={video.videoUrl}
+                        src={video.videoUrl}
+                        controls
+                        playsInline
+                        preload="metadata"
+                      >
+                        您的瀏覽器不支援影片播放。
+                      </CourseVideo>
+                    )}
+                  </li>
+                ))}
+              </Flex>
             </Flex>
 
             <Flex $justify="flex-start" $align="center" $gap="sm">

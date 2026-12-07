@@ -101,6 +101,37 @@ export const CourseVideo = styled.video`
   background: #111827;
 `;
 
+export const VideoTitleButton = styled.button<{ $active: boolean }>`
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: ${({ $active }) => ($active ? "#e8f0ed" : "transparent")};
+  color: ${({ theme, $active }) =>
+    $active ? theme.colors.primary[800] : theme.colors.gray[800]};
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: #e8f0ed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary[600]};
+    outline-offset: 2px;
+  }
+`;
+
+export const VideoDuration = styled.span`
+  flex: 0 0 auto;
+  color: ${({ theme }) => theme.colors.gray[600]};
+  font-size: 0.875rem;
+`;
+
 export const DialogFooter = styled(Flex)`
   padding-top: 16px;
   border-top: 1px solid #e9edf2;

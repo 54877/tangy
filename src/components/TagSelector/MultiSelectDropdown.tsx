@@ -1,10 +1,10 @@
-import { Autocomplete } from "@mui/material";
 import type { ReactNode } from "react";
 import type { FormError } from "../../types/errorType";
 import { DescriptionTitle } from "../dateTime/dateTime.style";
 import { Flex, Input } from "../Input/Input.styled";
 import { SpanType } from "../../styles/components/span";
 import type { OptionItem } from "../../types/selectType";
+import { TagAutocomplete } from "./MultiSelectDropdown.styled";
 
 type StringArrayKeys<T> = {
   [K in keyof T]: T[K] extends string[] ? K : never;
@@ -58,7 +58,7 @@ export default function MultiSelectDropdown<
           </SpanType>
         )}
       </Flex>
-      <Autocomplete<L, true, false, false>
+      <TagAutocomplete<L, true, false, false>
         multiple
         disabled={disabled}
         disableCloseOnSelect
@@ -69,7 +69,10 @@ export default function MultiSelectDropdown<
           String(option[valueKey]) === String(selected[valueKey])
         }
         onChange={(_, nextOptions) =>
-          onChange(nextOptions.map((option) => String(option[valueKey])), fieldKey)
+          onChange(
+            nextOptions.map((option) => String(option[valueKey])),
+            fieldKey,
+          )
         }
         getOptionDisabled={(option) =>
           maxSelected !== undefined &&
