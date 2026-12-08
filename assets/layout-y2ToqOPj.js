@@ -1,4 +1,4 @@
-import{Hn as e,Jn as t,Xn as n,Zn as r,qn as i,t as a}from"./index-CX2FSf97.js";var o=`/tangy/assets/loginBgi-DtjVt9SS.png`,s=`/tangy/assets/loginBgiSm-6S_joEMi.png`,c=n.img`
+import{Hn as e,Jn as t,Xn as n,Zn as r,qn as i,t as a}from"./index-Bxt57k4j.js";var o=`/tangy/assets/loginBgi-DtjVt9SS.png`,s=`/tangy/assets/loginBgiSm-6S_joEMi.png`,c=n.img`
   position: fixed;
   top: 0;
   left: 0;
