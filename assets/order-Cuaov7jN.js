@@ -1,0 +1,1 @@
+import{Hn as e}from"./index-M5j2qFxJ.js";var t=e(),n=()=>(0,t.jsx)(`h1`,{children:`訂單`});export{n as Order};
