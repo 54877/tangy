@@ -1,0 +1,15 @@
+import{Hn as e,Jn as t,Jt as n,Qn as r,Wn as i,Xn as a,Yn as o,_t as s,bn as c,ct as l,ir as u,lt as d,nr as f,qn as p,tt as m,ut as h,z as g}from"./index-D2rCM4LX.js";import{t as _}from"./course-Cv_jFt0i.js";var v=e(),y=c((0,v.jsx)(`path`,{d:`m20 12-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8z`}),`ArrowDownward`),b=c((0,v.jsx)(`path`,{d:`m4 12 1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8z`}),`ArrowUpward`),x=a.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  column-gap: ${({theme:e})=>e.spaces.lg};
+  row-gap: ${({theme:e})=>e.spaces.spc};
+
+  @media (min-width: ${o.xsLg}) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: ${o.lg}) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+`,S=u(f(),1),C=s(`searchCourse`),w=async e=>await C.post(`/`,e),T=`/tangy/assets/searchError-Bb0Ts74t.png`,E=()=>{let[e,a]=(0,S.useState)(0),[o,s]=(0,S.useState)(`desc`),{loading:c}=h(),u=n(`${t.md}`),[f,C]=(0,S.useState)(null),E=r().state?.search??_,D=l(1)||f===null,O=[`依人數`,`依評分`,`依價格`];(0,S.useEffect)(()=>{let e=!0;return(async()=>{C(null),c(1).start();try{if(console.log(E),E){let t=await w(E);e&&C(t.data.dataSet??[])}}catch(t){console.error(t),e&&C([])}finally{c(1).stop()}})(),()=>{e=!1}},[E]);let k=(0,S.useMemo)(()=>{if(f===null)return[];let t=[...f];return e===0?t.sort((e,t)=>{let n=e.studentCount-+t.studentCount;return o===`asc`?n:-n}):e===1?t.sort((e,t)=>{let n=e.rating-+t.rating;return o===`asc`?n:-n}):t.sort((e,t)=>{let n=e.price-+t.price;return o===`asc`?n:-n})},[f,o,e]),A=k.map((e,t)=>(0,v.jsx)(g,{tag:e.tags??[],...e,alignRows:!0},`${e.title}-${t}`));return k.length===0&&(A=(0,v.jsxs)(p,{$direction:`column`,$gap:`sm`,style:{gridColumn:`1 / -1`,padding:`24px 16px 64px`,textAlign:`center`},children:[(0,v.jsx)(`img`,{src:T,alt:`找不到符合條件的課程`,style:{display:`block`,width:`min(100%, 520px)`,height:`auto`}}),(0,v.jsx)(i,{$size:{xsLg:`lg`,lg:`lg`},children:`找不到符合條件的課程`})]})),D&&(A=(0,v.jsx)(p,{style:{gridColumn:`1 / -1`,padding:`64px 0`},$justify:`center`,children:(0,v.jsx)(d,{type:`spinner`})})),(0,v.jsxs)(m,{children:[k.length>0&&(0,v.jsx)(p,{style:{margin:`24px 0`},$justify:`flex-start`,children:O.map((t,n)=>(0,v.jsxs)(i,{onClick:()=>{a(n),s(n===2?`asc`:`desc`)},style:{display:`inline-flex`,alignItems:`center`,gap:`4px`,color:e===n?`white`:`#232529`,backgroundColor:e===n?`#0F778F`:`#E9ECEF`,padding:`8px 12px`,borderRadius:`100px`},$size:{xsLg:`sm`,lg:`lg`},children:[t,e===n&&(0,v.jsx)(`button`,{type:`button`,"aria-label":o===`asc`?`切換為降冪`:`切換為升冪`,onClick:e=>{e.stopPropagation(),s(e=>e===`asc`?`desc`:`asc`)},style:{display:`inline-flex`,alignItems:`center`,padding:0,border:0,background:`transparent`,color:`inherit`,cursor:`pointer`},children:o===`asc`?(0,v.jsx)(b,{fontSize:`small`}):(0,v.jsx)(y,{fontSize:`small`})})]},t))}),(0,v.jsx)(x,{style:{marginBottom:u?`96px`:`48px`},children:A})]})};export{E as Course};

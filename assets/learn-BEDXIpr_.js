@@ -1,0 +1,1 @@
+import{Hn as e}from"./index-D2rCM4LX.js";var t=e(),n=()=>(0,t.jsx)(`h1`,{children:`學習`});export{n as Learn};
