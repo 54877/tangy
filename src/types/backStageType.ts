@@ -55,6 +55,7 @@ export type MyCourseDetailType = {
   video: File | null;
   videoKey: string;
   videoTicket: string;
+  videos: { title: string; videoUrl: string | null; duration: string | null }[];
 };
 
 export type AdminCourseType = {

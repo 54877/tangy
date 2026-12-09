@@ -7,7 +7,7 @@ export const _getAllCourseCategories = createTokenApi("getAllCourseCategories");
 export const _getCourseAdmin = createTokenApi("getCourseAdmin");
 export const _getCourseById = createTokenApi("getCourseById");
 export const _deleteCourse = createTokenApi("deleteCourse");
-export const _reviewCourse = createTokenApi("reviewCourse");
+export const _reviewCourseByAdmin = createTokenApi("reviewCourseByAdmin");
 
 export const _createTag = createTokenApi("createTag");
 export const _deleteTag = createTokenApi("deleteTag");
@@ -50,12 +50,16 @@ export const deleteCourse = async (id: string) => {
 };
 
 //審核課程
-export const reviewCourse = async (
+export const reviewCourseByAdmin = async (
   id: string,
   reviewStatus: CourseReviewStatus,
   reviewContext?: string,
 ) => {
-  return await _reviewCourse.put("/", { id, reviewStatus, reviewContext });
+  return await _reviewCourseByAdmin.put("/", {
+    id,
+    reviewStatus,
+    reviewContext,
+  });
 };
 
 //建立標籤

@@ -19,6 +19,7 @@ import { useLoadingState } from "../../utils/loading/loading.state";
 import { getMyCourseById, reReviewCourse } from "../../api/profile.api";
 import { DialogApiError } from "../../utils/apiError";
 import { validateForm } from "../../validation/validateForm";
+import { CourseVideoList } from "../../components/CourseVideoList/CourseVideoList";
 import {
   Actions,
   Fields,
@@ -48,6 +49,7 @@ const emptyCourse: MyCourseDetailType = {
   video: null,
   videoKey: "",
   videoTicket: "",
+  videos: [],
 };
 
 export const CourseDialog = () => {
@@ -71,6 +73,12 @@ export const CourseDialog = () => {
   const [err, setErr] = useState<FormError<MyCourseDetailType>>({});
   const hasImageFile = information.image instanceof File;
   const hasVideoFile = information.video instanceof File;
+  const courseVideos =
+    information.videos.length > 0
+      ? information.videos
+      : information.videoUrl
+        ? [{ title: "影片 1", videoUrl: information.videoUrl, duration: null }]
+        : [];
   const isRejected = information.reviewStatus === "REJECTED";
   const isCourseLoading = useLoadingState(6);
 
@@ -95,6 +103,8 @@ export const CourseDialog = () => {
           image: null,
           video: null,
           videoKey: data.videoKey ?? "",
+          videoUrl: data.videoUrl ?? data.videos?.[0]?.videoUrl ?? "",
+          videos: data.videos ?? [],
         });
       } catch (error) {
         if (isCurrent) {
@@ -356,33 +366,13 @@ export const CourseDialog = () => {
               <div
                 style={{
                   display: "flex",
-                  flex: "0 0 220px",
                   flexDirection: "column",
-                  height: 220,
                   marginTop: hasImageFile ? 60 : 20,
+                  width: "100%",
                 }}
               >
-                {information.videoUrl ? (
-                  <video
-                    src={information.videoUrl}
-                    controls
-                    playsInline
-                    preload="metadata"
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      height: 220,
-                      objectFit: "contain",
-                    }}
-                  >
-                    <track
-                      kind="captions"
-                      src="/captions/course.vtt"
-                      srcLang="zh-TW"
-                      label="繁體中文"
-                    />
-                    您的瀏覽器無法播放此課程影片。
-                  </video>
+                {courseVideos.length > 0 ? (
+                  <CourseVideoList key={courseId} videos={courseVideos} />
                 ) : (
                   <span>目前沒有課程影片</span>
                 )}
