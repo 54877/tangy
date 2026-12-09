@@ -1,1 +1,0 @@
-import{Hn as e}from"./index-D2rCM4LX.js";var t=e(),n=()=>(0,t.jsx)(`h1`,{children:`訂單`});export{n as Order};
