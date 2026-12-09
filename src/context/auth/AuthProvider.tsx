@@ -11,10 +11,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [token, setToken] = useState(
     () => sessionStorage.getItem(TOKEN_KEY) ?? "",
   );
-  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [isAuthLoading, setIsAuthLoading] = useState(
+    () => !!sessionStorage.getItem(TOKEN_KEY),
+  );
 
   useEffect(() => {
     let active = true;
+
+    if (!sessionStorage.getItem(TOKEN_KEY)) {
+      return () => {
+        active = false;
+      };
+    }
 
     void refreshAccessToken()
       .then((newToken) => {

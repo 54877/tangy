@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLoading } from "../../context/loading/useLoading";
 import { me } from "../nav.api";
 import { useUser } from "../../context/user/useUser";
+import { TOKEN_KEY } from "../utils/token";
 
 export const useMe = () => {
   const { setUser, setCategoryList, user } = useUser();
@@ -16,6 +17,8 @@ export const useMe = () => {
   };
 
   const getMe = async (type = false) => {
+    if (!sessionStorage.getItem(TOKEN_KEY)) return;
+
     if (!user?.id) {
       loading(0).start();
       setState(true);

@@ -56,7 +56,8 @@ const setupInterceptors = (instance: AxiosInstance) => {
       if (
         error.response?.status === 401 &&
         originalRequest &&
-        !originalRequest._retry
+        !originalRequest._retry &&
+        sessionStorage.getItem(TOKEN_KEY)
       ) {
         originalRequest._retry = true;
 
