@@ -1,11 +1,13 @@
 // src/context/AuthContext.tsx
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AuthContext } from "./AuthContext";
 import { TOKEN_KEY } from "../../api/utils/token";
 import { refreshAccessToken } from "../../api/utils/createApi";
 import { LogoTangy } from "../../components/LogoTangy/LogoTangy";
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const navigate = useNavigate();
   const [token, setToken] = useState(
     () => sessionStorage.getItem(TOKEN_KEY) ?? "",
   );
@@ -30,6 +32,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const redirectToLogin = () => {
+      void navigate("/login", { replace: true });
+    };
+
+    globalThis.addEventListener("auth:redirect-login", redirectToLogin);
+    return () => {
+      globalThis.removeEventListener("auth:redirect-login", redirectToLogin);
+    };
+  }, [navigate]);
 
   const setAuthToken = (newToken: string) => {
     sessionStorage.setItem(TOKEN_KEY, newToken);

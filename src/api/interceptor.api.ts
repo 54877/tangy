@@ -69,12 +69,9 @@ const setupInterceptors = (instance: AxiosInstance) => {
         } catch {
           sessionStorage.removeItem(TOKEN_KEY);
 
-          if (
-            !isRedirecting &&
-            globalThis.location.pathname !== "/tangy/login"
-          ) {
+          if (!isRedirecting && globalThis.location.pathname !== "/tangy/login") {
             isRedirecting = true;
-            globalThis.location.href = "/tangy/login";
+            globalThis.dispatchEvent(new Event("auth:redirect-login"));
           }
 
           throw error;
