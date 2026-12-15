@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "./AuthContext";
 import { TOKEN_KEY } from "../../api/utils/token";
-import { refreshAccessToken } from "../../api/utils/createApi";
+import { clearRefreshState, refreshAccessToken } from "../../api/utils/createApi";
 import { LogoTangy } from "../../components/LogoTangy/LogoTangy";
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
@@ -30,6 +30,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       })
       .catch(() => {
         sessionStorage.removeItem(TOKEN_KEY);
+        clearRefreshState();
         if (active) setToken("");
       })
       .finally(() => {
@@ -59,6 +60,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const clearAuthToken = () => {
     sessionStorage.removeItem(TOKEN_KEY);
+    clearRefreshState();
     setToken("");
   };
 

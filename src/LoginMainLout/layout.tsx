@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
-import bgi from "../assets/icon_tangy/loginBgi.png";
-import bgiSm from "../assets/icon_tangy/loginBgiSm.png";
+import bgi from "../assets/icon_tangy/loginBgi.webp";
+import bgiSm from "../assets/icon_tangy/loginBgiSm.webp";
 import { LogoTangy } from "../components/LogoTangy/LogoTangy";
 import { FlexType } from "../styles/components/flex";
 import { Container, Img, LoginContainer } from "./layout.styled";

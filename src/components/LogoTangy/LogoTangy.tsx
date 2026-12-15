@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import logo2 from "../../assets/icon_tangy/logo2.png";
+import logo2 from "../../assets/icon_tangy/logo2.webp";
 import { SpanType } from "../../styles/components/span";
 import {
   Container,

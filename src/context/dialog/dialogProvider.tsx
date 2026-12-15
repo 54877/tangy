@@ -14,6 +14,7 @@ import { TextInputDialog } from "../../components/dialog/common/TextInputDialog"
 import { CourseDetailDialog } from "../../backStage/backStageCourse/courseDetailDialog";
 import { CourseDialog } from "../../profile/myCourse/courseDialog";
 import { SearchCourseDialog } from "../../MainLayout/searchCourseDialog";
+import { FavoriteProvider } from "../favorite/FavoriteProvider";
 
 //context參數
 interface Props {
@@ -109,30 +110,32 @@ export function FormDialogProvider({ children }: Props) {
 
   return (
     <FormDialogContext.Provider value={value}>
-      {children}
-      {/* --- 第一層 Dialogs --- */}
-      {dialogState.first?.type === "EditDialog" && <EditDialog />}
-      {dialogState.first?.type === "DeviceDialog" && <DeviceDialog />}
-      {dialogState.first?.type === "SVDialog" && <SVDialog />}
-      {dialogState.first?.type === "MessageDialog" && <MessageDialog />}
-      {dialogState.first?.type === "ImageCropDialog" && <ImageCropDialog />}
-      {dialogState.first?.type === "TextInputDialog" && <TextInputDialog />}
-      {dialogState.first?.type === "UpdatePasswordDialog" && (
-        <UpdatePasswordDialog />
-      )}
-      {dialogState.first?.type === "CourseDetailDialog" && (
-        <CourseDetailDialog />
-      )}
-      {dialogState.first?.type === "CourseDialog" && <CourseDialog />}
-      {dialogState.first?.type === "SearchCourseDialog" && (
-        <SearchCourseDialog />
-      )}
-      {/* --- 第二層 Dialogs --- */}
-      {dialogState.second?.type === "MessageDialog" && <MessageDialog />}
-      {dialogState.second?.type === "TextInputDialog" && <TextInputDialog />}
-      {dialogState.second?.type === "ImageCropDialog" && <ImageCropDialog />}
-      {/* --- 第三層 Dialogs --- */}
-      {dialogState.third?.type === "MessageDialog" && <MessageDialog />}
+      <FavoriteProvider>
+        {children}
+        {/* --- 第一層 Dialogs --- */}
+        {dialogState.first?.type === "EditDialog" && <EditDialog />}
+        {dialogState.first?.type === "DeviceDialog" && <DeviceDialog />}
+        {dialogState.first?.type === "SVDialog" && <SVDialog />}
+        {dialogState.first?.type === "MessageDialog" && <MessageDialog />}
+        {dialogState.first?.type === "ImageCropDialog" && <ImageCropDialog />}
+        {dialogState.first?.type === "TextInputDialog" && <TextInputDialog />}
+        {dialogState.first?.type === "UpdatePasswordDialog" && (
+          <UpdatePasswordDialog />
+        )}
+        {dialogState.first?.type === "CourseDetailDialog" && (
+          <CourseDetailDialog />
+        )}
+        {dialogState.first?.type === "CourseDialog" && <CourseDialog />}
+        {dialogState.first?.type === "SearchCourseDialog" && (
+          <SearchCourseDialog />
+        )}
+        {/* --- 第二層 Dialogs --- */}
+        {dialogState.second?.type === "MessageDialog" && <MessageDialog />}
+        {dialogState.second?.type === "TextInputDialog" && <TextInputDialog />}
+        {dialogState.second?.type === "ImageCropDialog" && <ImageCropDialog />}
+        {/* --- 第三層 Dialogs --- */}
+        {dialogState.third?.type === "MessageDialog" && <MessageDialog />}
+      </FavoriteProvider>
     </FormDialogContext.Provider>
   );
 }

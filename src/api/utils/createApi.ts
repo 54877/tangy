@@ -1,12 +1,13 @@
 import axios from "axios";
 import setupInterceptors from "../interceptor.api";
 import { TOKEN_KEY } from "./token";
+import { addInFlightDeduplication } from "./inFlightRequest";
 
 export const createApi = (endpoint: string) => {
-  return axios.create({
+  return addInFlightDeduplication(axios.create({
     baseURL: `${import.meta.env.VITE_API_URL}/tangy/${endpoint}`,
     withCredentials: true,
-  });
+  }));
 };
 
 export const createTokenApi = (endpoint: string) => {
@@ -15,6 +16,7 @@ export const createTokenApi = (endpoint: string) => {
     withCredentials: true,
   });
 
+  addInFlightDeduplication(api);
   setupInterceptors(api);
 
   return api;
@@ -43,4 +45,8 @@ export const refreshAccessToken = () => {
     });
 
   return refreshPromise;
+};
+
+export const clearRefreshState = () => {
+  refreshPromise = null;
 };
