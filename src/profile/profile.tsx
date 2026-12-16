@@ -65,6 +65,7 @@ export const Profile = () => {
   const [courseCategories, setCourseCategories] = useState<
     CourseCategoryType[]
   >([]);
+
   const { openDialog } = useDialog();
   const { loading } = useLoading();
   const {
