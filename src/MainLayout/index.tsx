@@ -2,6 +2,7 @@ import course from "../course";
 import backStage from "../backStage";
 import { Index } from "../index/indexPage";
 import profile from "../profile";
+import { AdminRoute, ProtectedRoute } from "../context/auth/ProtectedRoute";
 
 export default {
   path: "/",
@@ -17,7 +18,13 @@ export default {
       element: <Index />,
     },
     course,
-    profile,
-    backStage,
+    {
+      element: <ProtectedRoute />,
+      children: [profile],
+    },
+    {
+      element: <AdminRoute />,
+      children: [backStage],
+    },
   ],
 };

@@ -1,40 +1,30 @@
-// src/context/AuthContext.tsx
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { AuthContext } from "./AuthContext";
 import { TOKEN_KEY } from "../../api/utils/token";
 import { clearRefreshState, refreshAccessToken } from "../../api/utils/createApi";
 import { LogoTangy } from "../../components/LogoTangy/LogoTangy";
 
+type AuthStatus = "initializing" | "authenticated" | "unauthenticated";
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const navigate = useNavigate();
-  const [token, setToken] = useState(
-    () => sessionStorage.getItem(TOKEN_KEY) ?? "",
-  );
-  const [isAuthLoading, setIsAuthLoading] = useState(
-    () => !!sessionStorage.getItem(TOKEN_KEY),
-  );
+  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) ?? "");
+  const [status, setStatus] = useState<AuthStatus>("initializing");
 
   useEffect(() => {
     let active = true;
 
-    if (!sessionStorage.getItem(TOKEN_KEY)) {
-      return () => {
-        active = false;
-      };
-    }
-
     void refreshAccessToken()
       .then((newToken) => {
-        if (active) setToken(newToken);
+        if (!active) return;
+        setToken(newToken);
+        setStatus("authenticated");
       })
       .catch(() => {
         sessionStorage.removeItem(TOKEN_KEY);
         clearRefreshState();
-        if (active) setToken("");
-      })
-      .finally(() => {
-        if (active) setIsAuthLoading(false);
+        if (!active) return;
+        setToken("");
+        setStatus("unauthenticated");
       });
 
     return () => {
@@ -43,62 +33,56 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    const redirectToLogin = () => {
-      void navigate("/login", { replace: true });
+    const markUnauthenticated = () => {
+      setToken("");
+      setStatus("unauthenticated");
     };
 
-    globalThis.addEventListener("auth:redirect-login", redirectToLogin);
+    globalThis.addEventListener("auth:unauthenticated", markUnauthenticated);
     return () => {
-      globalThis.removeEventListener("auth:redirect-login", redirectToLogin);
+      globalThis.removeEventListener("auth:unauthenticated", markUnauthenticated);
     };
-  }, [navigate]);
+  }, []);
 
   const setAuthToken = (newToken: string) => {
     sessionStorage.setItem(TOKEN_KEY, newToken);
     setToken(newToken);
+    setStatus("authenticated");
   };
 
   const clearAuthToken = () => {
     sessionStorage.removeItem(TOKEN_KEY);
     clearRefreshState();
     setToken("");
+    setStatus("unauthenticated");
   };
 
   const value = useMemo(
     () => ({
       token,
-      isAuthenticated: !!token,
-      isAuthLoading,
+      status,
+      isAuthenticated: status === "authenticated",
+      isAuthLoading: status === "initializing",
       setAuthToken,
       clearAuthToken,
     }),
-    [token, isAuthLoading],
+    [token, status],
   );
 
   return (
     <AuthContext.Provider value={value}>
-      {isAuthLoading ? (
+      {status === "initializing" ? (
         <div
           role="status"
           aria-live="polite"
           style={{
             minHeight: "100vh",
             display: "flex",
-            flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: 20,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 20,
-              transform: "scale(2)",
-            }}
-          >
+          <div style={{ transform: "scale(2)" }}>
             <LogoTangy type />
           </div>
         </div>

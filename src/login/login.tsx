@@ -7,11 +7,12 @@ import { useInformation } from "../utils/information";
 import { handleSubmit } from "../utils/formDefault";
 import type { UserProps } from "../types/authType";
 import { handleApiError } from "../utils/apiError";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { login, loginSV } from "../api/auth.api";
 import { formValidate } from "../utils/formValidate";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/auth/useAuth";
+import { getSafeReturnTo } from "../context/auth/returnTo";
 import type { FormError } from "../types/errorType";
 import { SpanType } from "../styles/components/span";
 import { useLoading } from "../context/loading/useLoading";
@@ -27,9 +28,16 @@ export function LoginPage() {
   const [state, setState] = useState<boolean>(false);
   const { loading } = useLoading();
   const navigate = useNavigate();
-  const { setAuthToken } = useAuth();
+  const location = useLocation();
+  const { setAuthToken, isAuthenticated, isAuthLoading } = useAuth();
   const { setUser } = useUser();
   const { getMe } = useMe();
+
+  useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) return;
+    const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
+    void navigate(getSafeReturnTo(returnTo), { replace: true });
+  }, [isAuthLoading, isAuthenticated, location.state, navigate]);
 
   //登入API
   const loginApi = async () => {
@@ -54,7 +62,6 @@ export function LoginPage() {
       }
       setAuthToken(token);
       await getMe();
-      void navigate("/");
     } catch (err) {
       handleApiError(err, setErr);
     } finally {

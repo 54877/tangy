@@ -5,81 +5,50 @@ import {
 } from "axios";
 import { TOKEN_KEY } from "./utils/token";
 import { refreshAccessToken } from "./utils/createApi";
-import { jwtDecode } from "jwt-decode";
-
-let isRedirecting = false;
 
 interface RetryRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
 
-type TokenPayload = {
-  exp: number;
-  iat: number;
-  id: string;
-  deviceId: string;
-  email: string;
-  role: string;
+const isAuthEndpoint = (config: InternalAxiosRequestConfig) => {
+  const url = `${config.baseURL ?? ""}${config.url ?? ""}`;
+  return /\/(?:login|loginSV|refresh)(?:\/|$|\?)/i.test(url);
 };
 
 const setupInterceptors = (instance: AxiosInstance) => {
-  const shouldRefresh = (token: string) => {
-    const { exp } = jwtDecode<TokenPayload>(token);
-    return exp - Math.floor(Date.now() / 1000) < 300;
-  };
-
-  // Request
   instance.interceptors.request.use(
-    async (config: InternalAxiosRequestConfig) => {
-      let token = sessionStorage.getItem(TOKEN_KEY);
-      if (token) {
-        if (shouldRefresh(token)) {
-          token = await refreshAccessToken();
-        }
-
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-
+    (config: InternalAxiosRequestConfig) => {
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      if (token) config.headers.Authorization = `Bearer ${token}`;
       return config;
     },
-    (error: AxiosError) => {
-      throw error;
-    },
+    (error: AxiosError) => Promise.reject(error),
   );
 
-  // Response
   instance.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
       const originalRequest = error.config as RetryRequestConfig | undefined;
-
       if (
-        error.response?.status === 401 &&
-        originalRequest &&
-        !originalRequest._retry &&
-        sessionStorage.getItem(TOKEN_KEY)
+        error.response?.status !== 401 ||
+        !originalRequest ||
+        originalRequest._retry ||
+        isAuthEndpoint(originalRequest)
       ) {
-        originalRequest._retry = true;
-
-        try {
-          const token = await refreshAccessToken();
-          originalRequest.headers = originalRequest.headers || {};
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-
-          return instance(originalRequest);
-        } catch {
-          sessionStorage.removeItem(TOKEN_KEY);
-
-          if (!isRedirecting && globalThis.location.pathname !== "/tangy/login") {
-            isRedirecting = true;
-            globalThis.dispatchEvent(new Event("auth:redirect-login"));
-          }
-
-          throw error;
-        }
+        throw error;
       }
 
-      throw error;
+      originalRequest._retry = true;
+      try {
+        const token = await refreshAccessToken();
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${token}`;
+        return instance(originalRequest);
+      } catch {
+        sessionStorage.removeItem(TOKEN_KEY);
+        globalThis.dispatchEvent(new Event("auth:unauthenticated"));
+        throw error;
+      }
     },
   );
 };
