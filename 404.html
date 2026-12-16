@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting…</title>
+    <script>
+      (function () {
+        var pathSegmentsToKeep = 1;
+        var location = window.location;
+        var pathSegments = location.pathname.split("/");
+        var basePath = pathSegments.slice(0, pathSegmentsToKeep + 1).join("/");
+        var route = pathSegments.slice(pathSegmentsToKeep + 1).join("/");
+        var payload = encodeURIComponent(
+          JSON.stringify({
+            path: route,
+            search: location.search,
+            hash: location.hash,
+          }),
+        );
+
+        location.replace(basePath + "/?/" + payload);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
